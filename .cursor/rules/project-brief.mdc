@@ -1,0 +1,18 @@
+---
+alwaysApply: true
+---
+
+=== Context ===
+
+We are creating a simple demo Netflix clone, but with beneficial knowledge.
+
+=== Technology ===
+
+- React, Typescript, Vite
+- Mantine
+- Stripe
+- Supabase
+
+=== Restrictions ===
+
+Keep it very simple and don't overcomplicate it. Any non essential features are left out.
