@@ -16,3 +16,13 @@ We are creating a simple demo Netflix clone, but with beneficial knowledge.
 === Restrictions ===
 
 Keep it very simple and don't overcomplicate it. Any non essential features are left out.
+
+=== ENV VARIABLES ===
+
+VITE_SUPABASE_URL
+VITE_SUPABASE_API_KEY
+VITE_STRIPE_KEY
+
+=== EXECUTION RULES ===
+
+Never run `npm run dev`

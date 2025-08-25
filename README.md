@@ -1,14 +1,15 @@
 # KnowledgeFlix - Netflix Clone Demo
 
-A simple Netflix clone demo built with React, TypeScript, Vite, and Mantine UI.
+A simple Netflix clone demo built with React, TypeScript, Vite, and Mantine UI, featuring real video content from Supabase.
 
 ## Features
 
 - **Authentication**: Login system with demo credentials
-- **Movie Browsing**: Home page with movie grid
-- **Movie Details**: Individual movie pages with watch functionality
+- **Video Browsing**: Home page with video grid from Supabase database
+- **Video Details**: Individual video pages with watch functionality
 - **Subscription Plans**: Multiple subscription tiers with mock payment
 - **Responsive Design**: Mobile-friendly interface using Mantine components
+- **Real Data**: Videos fetched from Supabase database
 
 ## Demo Credentials
 
@@ -23,21 +24,43 @@ A simple Netflix clone demo built with React, TypeScript, Vite, and Mantine UI.
    npm install
    ```
 
-2. Start development server:
+2. Set up environment variables:
+
+   ```bash
+   VITE_SUPABASE_URL=your_supabase_url
+   VITE_SUPABASE_API_KEY=your_supabase_anon_key
+   ```
+
+3. Start development server:
 
    ```bash
    npm run dev
    ```
 
-3. Open [http://localhost:5173](http://localhost:5173) in your browser
+4. Open [http://localhost:5173](http://localhost:5173) in your browser
 
-4. Login with the demo credentials above
+5. Login with the demo credentials above
+
+## Database Schema
+
+The application expects a `videos` table in Supabase with the following structure:
+
+```sql
+CREATE TABLE videos (
+    id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+    title VARCHAR(255) NOT NULL,
+    description TEXT,
+    content_url TEXT NOT NULL,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+```
 
 ## Available Routes
 
 - `/login` - Login page (redirects from `/`)
-- `/home` - Movie browsing homepage
-- `/movie/:id` - Individual movie watch page
+- `/home` - Video browsing homepage
+- `/movie/:id` - Individual video watch page
 - `/subscription` - Subscription plans and payment
 
 ## Technology Stack
@@ -47,6 +70,7 @@ A simple Netflix clone demo built with React, TypeScript, Vite, and Mantine UI.
 - **Routing**: React Router v7
 - **Icons**: Tabler Icons
 - **Styling**: CSS-in-JS with Mantine
+- **Backend**: Supabase (Database & Auth)
 
 ## Project Structure
 
@@ -54,14 +78,20 @@ A simple Netflix clone demo built with React, TypeScript, Vite, and Mantine UI.
 src/
 ├── components/          # Reusable UI components
 │   ├── Header.tsx     # Navigation header
-│   └── ProtectedRoute.tsx # Route protection
+│   ├── ProtectedRoute.tsx # Route protection
+│   └── VideoCard.tsx  # Video display component
 ├── contexts/           # React contexts
 │   └── AuthContext.tsx # Authentication state
+├── lib/                # Utility functions
+│   ├── supabase.ts    # Supabase client & functions
+│   └── auth-utils.ts  # Authentication utilities
 ├── pages/              # Page components
 │   ├── LoginPage.tsx   # Login form
-│   ├── HomePage.tsx    # Movie grid
-│   ├── MovieWatchPage.tsx # Movie details
+│   ├── HomePage.tsx    # Video grid
+│   ├── MovieWatchPage.tsx # Video details
 │   └── SubscriptionPage.tsx # Subscription plans
+├── types/              # TypeScript type definitions
+│   └── video.ts       # Video data types
 ├── App.tsx             # Main app with routing
 └── main.tsx            # App entry point
 ```
@@ -74,10 +104,14 @@ npm run build
 
 ## Notes
 
-This is a demo application with mock data and simulated functionality. In a production environment, you would integrate with:
+This application integrates with Supabase for:
 
-- Real authentication APIs
-- Movie databases
+- User authentication
+- Video data storage and retrieval
+- Real-time updates
+
+In a production environment, you would also integrate with:
+
 - Payment processors (Stripe)
 - Video streaming services
 - User management systems

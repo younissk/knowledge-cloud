@@ -1,114 +1,150 @@
-import { Container, Title, SimpleGrid, Card, Image, Text, Button, Group } from '@mantine/core';
-import { Link } from 'react-router';
+import {
+  Alert,
+  Button,
+  Container,
+  Paper,
+  SimpleGrid,
+  Stack,
+  Text,
+  Title,
+  rem,
+} from "@mantine/core";
+import { useNavigate } from "react-router";
+import { getVideos } from "../lib/supabase";
+import type { Video } from "../types/video";
+import { VideoCard, VideoCardSkeleton } from "../components/VideoCard";
+import { useState, useEffect, useMemo } from "react";
 
-// Mock movie data
-const movies = [
-  {
-    id: '1',
-    title: 'The Matrix',
-    description: 'A computer hacker learns from mysterious rebels about the true nature of his reality.',
-    image: 'https://via.placeholder.com/300x450/1a1a1a/ffffff?text=The+Matrix',
-    year: 1999,
-    rating: 'R',
-    duration: '2h 16m'
-  },
-  {
-    id: '2',
-    title: 'Inception',
-    description: 'A thief who steals corporate secrets through dream-sharing technology is given the inverse task of planting an idea into the mind of a C.E.O.',
-    image: 'https://via.placeholder.com/300x450/1a1a1a/ffffff?text=Inception',
-    year: 2010,
-    rating: 'PG-13',
-    duration: '2h 28m'
-  },
-  {
-    id: '3',
-    title: 'Interstellar',
-    description: 'A team of explorers travel through a wormhole in space in an attempt to ensure humanity\'s survival.',
-    image: 'https://via.placeholder.com/300x450/1a1a1a/ffffff?text=Interstellar',
-    year: 2014,
-    rating: 'PG-13',
-    duration: '2h 49m'
-  },
-  {
-    id: '4',
-    title: 'The Dark Knight',
-    description: 'When the menace known as the Joker wreaks havoc and chaos on the people of Gotham, Batman must accept one of the greatest psychological and physical tests of his ability to fight injustice.',
-    image: 'https://via.placeholder.com/300x450/1a1a1a/ffffff?text=The+Dark+Knight',
-    year: 2008,
-    rating: 'PG-13',
-    duration: '2h 32m'
-  },
-  {
-    id: '5',
-    title: 'Pulp Fiction',
-    description: 'The lives of two mob hitmen, a boxer, a gangster and his wife, and a pair of diner bandits intertwine in four tales of violence and redemption.',
-    image: 'https://via.placeholder.com/300x450/1a1a1a/ffffff?text=Pulp+Fiction',
-    year: 1994,
-    rating: 'R',
-    duration: '2h 34m'
-  },
-  {
-    id: '6',
-    title: 'Fight Club',
-    description: 'An insomniac office worker and a devil-may-care soapmaker form an underground fight club that evolves into something much, much more.',
-    image: 'https://via.placeholder.com/300x450/1a1a1a/ffffff?text=Fight+Club',
-    year: 1999,
-    rating: 'R',
-    duration: '2h 19m'
-  }
-];
+/**
+ * HomePage – Netflix‑style revamp
+ * - Dark hero with gradient
+ * - Poster‑like cards with hover motion
+ * - Skeletons while loading
+ * - No additional data fetched – purely presentational
+ */
 
 export const HomePage = () => {
+  const [videos, setVideos] = useState<Video[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const navigate = useNavigate();
+
+  const fetchVideos = async () => {
+    try {
+      setLoading(true);
+      setError(null);
+      const { data, error: fetchError } = await getVideos();
+      if (fetchError) {
+        setError(fetchError.message);
+      } else if (data) {
+        setVideos(data);
+      }
+    } catch {
+      setError("Failed to fetch videos");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchVideos();
+  }, []);
+
+  const handleWatch = (video: Video) => {
+    navigate(`/movie/${video.id}`);
+  };
+
+  const videosSorted = useMemo(() => {
+    return [...videos].sort(
+      (a, b) =>
+        new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+    );
+  }, [videos]);
+
   return (
     <Container size="xl" py="xl">
-      <Title order={1} mb="xl" ta="center">
-        Featured Movies
-      </Title>
-      
-      <SimpleGrid cols={{ base: 1, sm: 2, md: 3 }} spacing="lg">
-        {movies.map((movie) => (
-          <Card key={movie.id} shadow="sm" padding="lg" radius="md" withBorder>
-            <Card.Section>
-              <Image
-                src={movie.image}
-                height={300}
-                alt={movie.title}
-                fallbackSrc="https://via.placeholder.com/300x450/1a1a1a/ffffff?text=No+Image"
-              />
-            </Card.Section>
+      <Hero />
 
-            <Group justify="space-between" mt="md" mb="xs">
-              <Text fw={500} size="lg">
-                {movie.title}
-              </Text>
-              <Text size="sm" c="dimmed">
-                {movie.year}
-              </Text>
-            </Group>
-
-            <Text size="sm" c="dimmed" mb="md" lineClamp={2}>
-              {movie.description}
-            </Text>
-
-            <Group justify="space-between" mb="md">
-              <Text size="sm" c="dimmed">
-                {movie.rating} • {movie.duration}
-              </Text>
-            </Group>
-
-            <Button 
-              component={Link} 
-              to={`/movie/${movie.id}`}
-              variant="filled" 
-              color="red" 
-              fullWidth
-            >
-              Watch Now
+      {loading ? (
+        <SimpleGrid cols={{ base: 1, sm: 2, md: 3 }} spacing="lg">
+          {Array.from({ length: 6 }).map((_, i) => (
+            <VideoCardSkeleton key={`skeleton-${i}`} />
+          ))}
+        </SimpleGrid>
+      ) : error ? (
+        <Alert color="red" title="Error" mb="xl">
+          <Stack gap="sm">
+            <Text>{error}</Text>
+            <Button variant="outline" onClick={fetchVideos}>
+              Try again
             </Button>
-          </Card>
-        ))}
-      </SimpleGrid>
+          </Stack>
+        </Alert>
+      ) : videosSorted.length === 0 ? (
+        <Paper
+          p="xl"
+          radius="md"
+          withBorder
+          style={{
+            background: "rgba(20,20,20,0.6)",
+            borderColor: "var(--mantine-color-darkGray-7)",
+          }}
+        >
+          <Stack align="center" gap="xs">
+            <Text c="dimmed" size="lg">
+              No videos available yet.
+            </Text>
+          </Stack>
+        </Paper>
+      ) : (
+        <SimpleGrid cols={{ base: 1, sm: 2, md: 3 }} spacing="lg">
+          {videosSorted.map((video) => (
+            <VideoCard key={video.id} video={video} onWatch={handleWatch} />
+          ))}
+        </SimpleGrid>
+      )}
     </Container>
+  );
+};
+
+/** Hero section (no extra data, purely visual) */
+const Hero = () => {
+  return (
+    <Paper
+      radius="lg"
+      p="xl"
+      mb="xl"
+      style={{
+        background:
+          "linear-gradient(135deg, rgba(229,9,20,0.85) 0%, rgba(178,7,16,0.85) 60%, rgba(0,0,0,0.85) 100%)",
+        border: "1px solid var(--mantine-color-darkGray-7)",
+        boxShadow: "0 24px 64px rgba(0,0,0,0.55)",
+        overflow: "hidden",
+        position: "relative",
+      }}
+    >
+      <Stack gap={4}>
+        <Title order={1} c="white" fw={800} style={{ letterSpacing: -0.5 }}>
+          Knowledge Videos
+        </Title>
+        <Text c="white" opacity={0.85} size="sm">
+          Watch concise lessons and deepen your understanding.
+        </Text>
+      </Stack>
+      <div
+        aria-hidden
+        style={{
+          position: "absolute",
+          right: rem(-80),
+          bottom: rem(-80),
+          width: rem(300),
+          height: rem(300),
+          background:
+            "radial-gradient(closest-side, rgba(255,255,255,0.08), transparent 70%)",
+          transform: "rotate(15deg)",
+          pointerEvents: "none",
+        }}
+      />
+    </Paper>
   );
 };
